@@ -1,0 +1,13 @@
+# Contexto operativo del frontend web
+
+Este proyecto gestiona un consultorio odontológico. `frontend-web/` es la Máquina 2: portal administrativo para doctora y asistente. El paciente usa la aplicación móvil; su registro y perfil no se exponen en web. El PDF original **Definicion del proyecto.pdf** sigue siendo la fuente formal; este archivo resume las reglas de trabajo.
+
+El alcance web validado comprende autenticación, usuarios y permisos, pacientes, agenda y citas, historial clínico, diagnósticos, tratamientos, odontograma, evidencias, servicios, ingresos y egresos, reportes, dashboard y notificaciones. Inventario no pertenece al alcance inicial.
+
+Flujo: **Web → API Laravel → backend → persistencia/archivos**. El frontend no accede directamente a PostgreSQL ni al File Server. Laravel es la autoridad de permisos; las restricciones de rutas en React solo mejoran la experiencia. No se inventan endpoints, contratos ni estructuras; no se usan datos clínicos simulados en runtime ni `localStorage` como sustituto de la base. Los mocks se limitan a pruebas aisladas. Las funcionalidades sin contrato verificable se mantienen pendientes.
+
+Contratos actualizados tras `git fetch origin` y revisión de `origin/backend` `7ea26c5181f8881d6487513ef1e883c31431bf30`: sesión Bearer, recuperación de contraseña, asistentes y cuentas de pacientes, pacientes paginados, historial clínico, agenda con reservas, actividades anónimas/vinculadas, Caja, auditoría de cambios, odontograma persistente y evidencias con Blob autenticado, reportes, catálogo y fotografía propia. Dashboard y la consulta de diagnósticos desde `/agenda` son exclusivos de doctora. La búsqueda `agenda=1` se mantiene separada del paginador general. Ver [matriz de integración](integration-audit.md). Las pruebas con respuestas aisladas no equivalen a E2E autenticado con Laravel; ese paso permanece pendiente porque la API no fue accesible.
+
+Bloqueos: eliminar categorías invoca `servicios()` ausente y no se ofrece. El versionado atómico del odontograma requiere soporte Laravel; sus formatos heredados incompatibles se preservan en consulta. Recetas y plantillas se eliminaron oficialmente y se retiraron del frontend. Presupuestos, inventario, notificaciones y portal de pacientes no se agregan al alcance web autorizado. No se consumen `/resumen-cita/{id}` ni WebSockets en producción; la práctica 3.3 requiere configuración académica explícita.
+
+Solo se conserva `access_token` en `sessionStorage` como decisión provisional; no se guardan contraseñas ni objetos clínicos. `VITE_API_BASE_URL` apunta localmente a la API confirmada. Las variables `VITE_*` son públicas y no deben contener secretos. Antes de considerar estable un cambio deben pasar `npm run lint`, `npm test` y `npm run build`.

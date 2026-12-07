@@ -31,6 +31,8 @@ class EvidenciasArchivosTest extends TestCase
             '2026_10_03_043148_create_evidencia_clinicas_table.php',
             '2026_10_03_191429_create_accion_registradas_table.php',
             '2026_10_18_000001_add_subido_por_to_evidencias_clinicas_table.php',
+            '2026_12_02_204748_create_notificaciones_clinica_table.php',
+            '2026_12_02_231655_create_cierres_caja_table.php',
         ] as $migration) {
             (require database_path('migrations/'.$migration))->up();
         }
@@ -161,9 +163,16 @@ class EvidenciasArchivosTest extends TestCase
         $this->getJson("/api/paciente/mis-evidencias/{$ajena->id}/archivo")->assertNotFound();
         $this->getJson("/api/evidencias-clinicas/{$ajena->id}/archivo")->assertForbidden();
 
+        // Desde el commit 8a1323b del repositorio del grupo el paciente también puede subir "caso_clinico" (la app
+        // móvil ofrece ese tipo); lo que sigue rechazándose es un tipo fuera de la lista.
         $this->postJson('/api/paciente/mis-evidencias', [
             'tipo' => 'caso_clinico',
             'archivo' => UploadedFile::fake()->image('caso.jpg'),
+        ])->assertCreated()->assertJsonPath('data.paciente_id', $this->paciente->id);
+
+        $this->postJson('/api/paciente/mis-evidencias', [
+            'tipo' => 'receta',
+            'archivo' => UploadedFile::fake()->image('receta.jpg'),
         ])->assertUnprocessable()->assertJsonValidationErrors('tipo');
     }
 }

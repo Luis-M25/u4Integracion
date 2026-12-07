@@ -4,7 +4,6 @@ use App\Http\Middleware\ContextoAuditoria;
 use App\Http\Middleware\IdentificarInstancia;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Auth\Middleware\Authenticate;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -34,7 +33,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Respuestas controladas cuando cae un servicio externo, en lugar de un 500 genérico.
-        $exceptions->render(function (QueryException $e, Request $request) {
+        // Se captura PDOException (QueryException hereda de ella): si la conexión falla al abrir
+        // una transacción (DB::transaction, como en el login), Laravel lanza el PDOException
+        // original sin envolverlo y antes terminaba en un 500 (práctica 4.4, guía G06).
+        $exceptions->render(function (\PDOException $e, Request $request) {
             // SQLSTATE clase 08: errores de conexión con la base de datos. Al fallar la
             // conexión, PDO usa el código del driver (p. ej. 7) y el SQLSTATE solo está en el mensaje.
             $conexion = str_starts_with((string) $e->getCode(), '08')

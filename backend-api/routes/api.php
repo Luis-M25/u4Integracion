@@ -32,8 +32,10 @@ use App\Http\Controllers\Api\Servicio\ServicioConsultorioController;
 use App\Http\Controllers\Api\Sistema\SaludController;
 
 
-// Estado de la instancia (usado por el balanceador y las pruebas de fallo)
-Route::get('/health', SaludController::class)->middleware('auth:sanctum');
+// Estado de la instancia (usado por el balanceador y las pruebas de fallo).
+// Debe ser PÚBLICO: NGINX, el HEALTHCHECK de Docker y el CI lo consultan sin token.
+// Solo informa ok/caido y latencias; no expone datos ni credenciales.
+Route::get('/health', SaludController::class);
 
 Route::get('/user', function (Request $request) {
     return $request->user();

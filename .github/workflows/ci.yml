@@ -1,0 +1,121 @@
+# Integración continua del backend Laravel (práctica 4.2, guía del Grupo 04).
+#
+# Se ejecuta al enviar cambios (push) a cualquier rama y al abrir o actualizar una
+# solicitud de incorporación (pull_request) que toque el backend o este archivo.
+#   1. pruebas: PHP 8.3, Composer, validación sintáctica y php artisan test.
+#   2. imagen:  construye la imagen Docker de la práctica 4.1 y consulta /api/health.
+# No usa secretos: phpunit.xml fuerza SQLite en memoria y la APP_KEY se genera en el job.
+
+name: CI backend Laravel
+
+on:
+  push:
+    paths: ['backend-api/**', '.github/workflows/ci.yml']
+  pull_request:
+    paths: ['backend-api/**', '.github/workflows/ci.yml']
+  workflow_dispatch:
+
+# Un push nuevo en la misma rama cancela la ejecución anterior que siga en curso.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: backend-api
+
+jobs:
+  pruebas:
+    name: Sintaxis y pruebas (PHP 8.3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Preparar PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, sqlite3, gd, zip, ftp, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+
+      - name: Caché de paquetes de Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('backend-api/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Validar composer.json
+        run: composer validate --no-check-publish
+
+      - name: Instalar dependencias
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Validación sintáctica (php -l)
+        run: |
+          errores=0
+          while IFS= read -r -d '' archivo; do
+            php -l "$archivo" > /dev/null || errores=$((errores + 1))
+          done < <(find app bootstrap config database routes tests -name '*.php' -print0)
+          echo "Archivos PHP revisados: $(find app bootstrap config database routes tests -name '*.php' | wc -l), con errores: $errores"
+          test "$errores" -eq 0
+
+      - name: Preparar .env de pruebas
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Ejecutar pruebas
+        run: php artisan test --log-junit junit.xml
+
+      - name: Guardar el informe JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-backend
+          path: backend-api/junit.xml
+          if-no-files-found: ignore
+
+  imagen:
+    name: Imagen Docker y /api/health
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Construir la imagen u4-api
+        run: docker build -t u4-api:ci .
+
+      - name: Arrancar un contenedor
+        run: |
+          cp .env.docker.example .env.docker
+          sed -i "s|^APP_KEY=.*|APP_KEY=$(docker run --rm u4-api:ci php artisan key:generate --show)|" .env.docker
+          docker run -d --init --name api-ci -p 8000:8000 --env-file .env.docker -e BACKEND_INSTANCE=ci u4-api:ci
+
+      - name: Esperar a que Docker lo marque healthy
+        run: |
+          for i in $(seq 1 30); do
+            estado=$(docker inspect -f '{{.State.Health.Status}}' api-ci)
+            echo "intento $i: $estado"
+            [ "$estado" = healthy ] && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Consultar /api/health
+        run: |
+          curl -fsS http://localhost:8000/api/health | tee health.json
+          echo
+          test "$(jq -r .estado health.json)" = ok
+
+      - name: Registros del contenedor
+        if: always()
+        run: docker logs api-ci

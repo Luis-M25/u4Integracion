@@ -6,6 +6,7 @@
 > | Práctica | Carpeta |
 > |---|---|
 > | 4.1 Arquitecturas de ejecución y aislamiento | [`practicas/p4.1-contenedores`](practicas/p4.1-contenedores/README.md) |
+> | 4.2 Despliegue y automatización de flujos (CI) | [`practicas/p4.2-ci`](practicas/p4.2-ci/README.md) |
 
 Proyecto integrador IS-803 (ULEAM 2026-2). Es un sistema distribuido en cinco laptops que el usuario percibe como un solo sistema. Desde casa las laptops se conectan por **Tailscale**; en el aula, por el switch.
 

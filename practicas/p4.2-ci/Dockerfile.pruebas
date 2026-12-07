@@ -1,0 +1,11 @@
+# PHP 8.3 con las mismas extensiones que el job "pruebas" del CI (incluida gd, que
+# no trae el PHP de Windows). Sirve para correr php artisan test en local igual que el runner.
+#   docker build -t u4-php-pruebas -f practicas/p4.2-ci/Dockerfile.pruebas practicas/p4.2-ci
+#   docker run --rm -v "${PWD}/backend-api:/app" -w /app u4-php-pruebas php artisan test
+FROM php:8.3-cli
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git unzip libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev \
+ && docker-php-ext-configure gd --with-jpeg --with-freetype \
+ && docker-php-ext-install pdo_pgsql ftp zip gd \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

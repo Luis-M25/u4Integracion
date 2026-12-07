@@ -15,9 +15,18 @@ Prueba del endpoint: [`backend-api/tests/Feature/SaludApiTest.php`](../../backen
 
 ## Ejecutar las pruebas en local
 
+Con PHP instalado (necesita las extensiones `gd`, `zip`, `pdo_sqlite`):
+
 ```bash
 cd backend-api
 composer install
 cp .env.example .env && php artisan key:generate
 php artisan test
+```
+
+O con Docker, en el mismo entorno Linux que el runner ([`Dockerfile.pruebas`](Dockerfile.pruebas)):
+
+```powershell
+docker build -t u4-php-pruebas -f practicas/p4.2-ci/Dockerfile.pruebas practicas/p4.2-ci
+docker run --rm -v "${PWD}/backend-api:/app" -w /app u4-php-pruebas php artisan test
 ```

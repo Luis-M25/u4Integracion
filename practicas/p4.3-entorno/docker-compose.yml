@@ -1,0 +1,135 @@
+# Práctica 4.3 – Configuraciones y aprovisionamiento de entornos (guía del Grupo 05).
+# Cinco nodos del sistema del consultorio en contenedores, separados en tres redes:
+#
+#   publica    172.29.1.0/24             cliente ── proxy
+#   aplicacion 172.29.2.0/24 (internal)  proxy ── backend
+#   datos      172.29.3.0/24 (internal)  backend ── PostgreSQL / servidor de archivos
+#
+# Solo el proxy publica un puerto en el anfitrión (8085). Credenciales en .env (no se sube).
+#   cp .env.example .env   (completar)
+#   docker compose up -d --build
+
+name: u4-entorno
+
+networks:
+  publica:
+    ipam: { config: [{ subnet: 172.29.1.0/24 }] }
+  aplicacion:
+    internal: true
+    ipam: { config: [{ subnet: 172.29.2.0/24 }] }
+  datos:
+    internal: true
+    ipam: { config: [{ subnet: 172.29.3.0/24 }] }
+
+volumes:
+  datos-postgres:
+  datos-archivos:
+
+services:
+
+  # 1. Cliente / frontend: equipo desde el que se hacen las peticiones.
+  cliente:
+    build: ./cliente
+    container_name: u4-cliente
+    command: ["sleep", "infinity"]
+    networks:
+      publica: { ipv4_address: 172.29.1.10 }
+
+  # 2. Proxy inverso NGINX: único punto de entrada.
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: u4-proxy
+    volumes:
+      - ./proxy/u4.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8085:80"
+    networks:
+      publica:    { ipv4_address: 172.29.1.20 }
+      aplicacion: { ipv4_address: 172.29.2.20 }
+    depends_on:
+      backend: { condition: service_healthy }
+
+  # 3. Backend Laravel: imagen de la práctica 4.1.
+  backend:
+    image: u4-api:v1
+    build: ../../backend-api
+    container_name: u4-backend
+    init: true
+    environment:
+      APP_KEY: ${APP_KEY}
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_TIMEZONE: America/Guayaquil
+      BACKEND_INSTANCE: backend
+      TRUSTED_PROXIES: 172.29.2.20          # solo se confía en X-Forwarded-For del proxy
+      LOG_CHANNEL: stderr
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      DB_CONNECTION: pgsql
+      DB_HOST: 172.29.3.40
+      DB_PORT: "5432"
+      DB_DATABASE: consultorio
+      DB_USERNAME: consultorio_app
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_CONNECT_TIMEOUT: "3"
+      FTP_HOST: 172.29.3.50
+      FTP_PORT: "2121"
+      FTP_USERNAME: clinica
+      FTP_PASSWORD: ${FTP_PASSWORD}
+      FTP_ROOT: /
+      FTP_TIMEOUT: "5"
+    networks:
+      aplicacion: { ipv4_address: 172.29.2.30 }
+      datos:      { ipv4_address: 172.29.3.30 }
+    depends_on:
+      basedatos: { condition: service_healthy }
+      archivos:  { condition: service_healthy }
+
+  # 4. PostgreSQL: sin puerto publicado, solo en la red de datos.
+  basedatos:
+    image: postgres:16-alpine
+    container_name: u4-postgres
+    environment:
+      POSTGRES_DB: consultorio
+      POSTGRES_USER: consultorio_app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - datos-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U consultorio_app -d consultorio"]
+      interval: 3s
+      retries: 20
+    networks:
+      datos: { ipv4_address: 172.29.3.40 }
+
+  # 5. Servidor de archivos: el servidor FTP del proyecto (servidor_ftp/server.py).
+  #    Además de la red, el propio servidor solo acepta la IP del backend.
+  archivos:
+    build:
+      context: ../../servidor_ftp
+      dockerfile_inline: |
+        FROM python:3.12-alpine
+        WORKDIR /srv/ftp
+        COPY requirements.txt server.py ./
+        RUN pip install --no-cache-dir -r requirements.txt && mkdir -p archivos logs
+        EXPOSE 2121 60000-60010
+        CMD ["python", "server.py"]
+    image: u4-archivos:v1
+    container_name: u4-archivos
+    environment:
+      FTP_HOST: 0.0.0.0
+      FTP_PORT: "2121"
+      FTP_USER: clinica
+      FTP_PASSWORD: ${FTP_PASSWORD}
+      FTP_ALLOWED_IPS: 172.29.3.30,127.0.0.1   # el backend y el healthcheck local
+      FTP_PASSIVE_PORTS: 60000-60010
+      FTP_DIR: /srv/ftp/archivos
+    volumes:
+      - datos-archivos:/srv/ftp/archivos
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 2121), 2)"]
+      interval: 3s
+      retries: 20
+    networks:
+      datos: { ipv4_address: 172.29.3.50 }

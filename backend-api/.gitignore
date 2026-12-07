@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Variables de los contenedores (práctica 4.1): solo se versiona la plantilla
+.env.docker

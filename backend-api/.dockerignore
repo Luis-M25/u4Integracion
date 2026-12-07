@@ -1,0 +1,46 @@
+# Contexto de construcción de la imagen: lo que aparece aquí no se envía a Docker.
+
+## Secretos y configuración local
+.env
+.env.*
+!.env.example
+!.env.docker.example
+auth.json
+*.key
+*.pem
+storage/*.key
+
+## Dependencias (se instalan dentro de la imagen)
+vendor/
+node_modules/
+
+## Datos y archivos generados en el equipo
+database/*.sqlite
+storage/logs/*
+storage/framework/*/*
+storage/app/*
+bootstrap/cache/*.php
+public/storage
+public/hot
+public/build
+
+## Lo que la API no necesita para ejecutarse
+.git
+.gitignore
+.gitattributes
+.editorconfig
+.idea
+.vscode
+tests/
+docs/
+despliegue/
+phpunit.xml
+.phpunit.result.cache
+package.json
+package-lock.json
+vite.config.js
+resources/js
+resources/css
+Dockerfile
+.dockerignore
+*.md

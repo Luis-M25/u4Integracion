@@ -1,5 +1,12 @@
 # Sistema de gestión para consultorio odontológico
 
+> **Unidad 4 – Integración e Implementación de Software.** Repositorio de trabajo individual de
+> Luis Andrés Mendoza Zambrano con las prácticas de la unidad sobre el proyecto del consultorio.
+>
+> | Práctica | Carpeta |
+> |---|---|
+> | 4.1 Arquitecturas de ejecución y aislamiento | [`practicas/p4.1-contenedores`](practicas/p4.1-contenedores/README.md) |
+
 Proyecto integrador IS-803 (ULEAM 2026-2). Es un sistema distribuido en cinco laptops que el usuario percibe como un solo sistema. Desde casa las laptops se conectan por **Tailscale**; en el aula, por el switch.
 
 ```

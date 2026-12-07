@@ -8,6 +8,7 @@
 > | 4.1 Arquitecturas de ejecución y aislamiento | [`practicas/p4.1-contenedores`](practicas/p4.1-contenedores/README.md) |
 > | 4.2 Despliegue y automatización de flujos (CI) | [`practicas/p4.2-ci`](practicas/p4.2-ci/README.md) |
 > | 4.3 Configuraciones y aprovisionamiento de entornos (5 nodos + NGINX) | [`practicas/p4.3-entorno`](practicas/p4.3-entorno/README.md) |
+> | 4.4 Estabilidad operativa (live/ready, dos instancias y conmutación) | [`practicas/p4.4-estabilidad`](practicas/p4.4-estabilidad/README.md) |
 
 Proyecto integrador IS-803 (ULEAM 2026-2). Es un sistema distribuido en cinco laptops que el usuario percibe como un solo sistema. Desde casa las laptops se conectan por **Tailscale**; en el aula, por el switch.
 
